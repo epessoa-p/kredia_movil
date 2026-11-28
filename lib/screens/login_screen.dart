@@ -73,7 +73,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           const BrandLogo(size: 72),
                           const SizedBox(height: 14),
                           const Text(
-                            'SantaAna2',
+                            'Kredia',
                             style: TextStyle(fontSize: AppFontSize.xl, fontWeight: FontWeight.w800, color: AppPalette.ink),
                           ),
                           const SizedBox(height: 8),

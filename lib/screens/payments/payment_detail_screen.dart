@@ -1,7 +1,6 @@
 import '../../theme/module_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/api_service.dart';
@@ -12,7 +11,7 @@ import '../../utils/currency.dart';
 import '../../utils/number_utils.dart';
 import '../loans/loan_detail_screen.dart';
 import '../widgets/common_widgets.dart';
-import '../widgets/file_ready_sheet.dart';
+import '../widgets/print_document.dart';
 
 /// Detalle de un pago de préstamo: monto y desglose, préstamo y cliente, quién cobró,
 /// comprobante adjunto y recibo en PDF (ticket o carta) para abrir o compartir.
@@ -77,68 +76,17 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
   }
 
   Future<void> _receipt() async {
-    final size = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text('Recibo de pago', style: TextStyle(fontSize: AppFontSize.md, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 4),
-              const Text(
-                'Se descarga en PDF. Luego puedes abrirlo para imprimir o compartirlo (WhatsApp, correo…).',
-                style: TextStyle(fontSize: AppFontSize.sm, color: AppPalette.textMuted),
-              ),
-              const SizedBox(height: 10),
-              ListTile(
-                leading: const Icon(Icons.receipt_rounded, color: ModuleColors.collections),
-                title: const Text('Ticket (80 mm)'),
-                subtitle: const Text('Para impresora de tickets'),
-                onTap: () => Navigator.pop(ctx, 'ticket'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.description_rounded, color: ModuleColors.collections),
-                title: const Text('Hoja carta'),
-                subtitle: const Text('Para impresora común o para enviar'),
-                onTap: () => Navigator.pop(ctx, 'carta'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (size == null || !mounted) return;
-
     setState(() => _downloading = true);
     try {
-      final dir = await getTemporaryDirectory();
-      final path = await widget.api.downloadPaymentReceipt(widget.paymentId, size: size, dir: dir.path);
-      if (!mounted) return;
-      await showFileReadySheet(
+      await printDocument(
         context,
-        path: path,
-        title: 'Recibo listo',
+        api: widget.api,
+        logger: widget.logger,
+        path: 'receipt/loan-payment/${widget.paymentId}',
+        title: 'Recibo de pago',
+        color: ModuleColors.collections,
         shareText: 'Recibo de pago ${_p['loan_code'] ?? ''}',
       );
-    } catch (e, st) {
-      if (isUnexpectedApiError(e)) {
-        await widget.logger.logError(
-          module: 'payment_receipt',
-          error: e,
-          stackTrace: st,
-          endpoint: '/payments/${widget.paymentId}/receipt',
-        );
-      }
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(apiErrorMessage(e, fallback: 'No se pudo descargar el recibo.')),
-          backgroundColor: AppPalette.danger,
-        ));
-      }
     } finally {
       if (mounted) setState(() => _downloading = false);
     }

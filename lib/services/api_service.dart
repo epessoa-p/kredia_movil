@@ -176,6 +176,12 @@ class ApiService {
         fallbackName: 'recibo-$paymentId.pdf',
       );
 
+  /// Documento único de impresión en PDF (mismo diseño que la web).
+  /// [path]: 'receipt/loan-payment/12', 'receipt/sale/5', 'receipt/sale-installment/9', 'sales/5/contract'…
+  /// [size]: ticket | half | letter.
+  Future<String> downloadPrint(String path, {required String size, required String dir, required String fallbackName}) =>
+      _downloadFile('/print/$path', query: {'size': size}, dir: dir, fallbackName: fallbackName);
+
   /// Elimina (auditado, restaurable) un periodo de interés no pagado.
   Future<Map<String, dynamic>> deleteInterest({required int loanId, required int interestId}) async {
     final response = await _dio.delete('/loans/$loanId/interest-payments/$interestId', options: _authOptions());
@@ -1027,6 +1033,141 @@ class ApiService {
     );
     return _asMap(response.data);
   }
+
+  // ── Finanzas: cuentas, gastos, categorías y proveedores ──────────────────
+
+  /// Datos del formulario de gasto para un grupo (general | service | supplier | staff):
+  /// `categories`, `default_category_id`, `suppliers`, `personal`, `sources`, `accounts`,
+  /// `open_sessions`, `preferred_session_id`.
+  Future<Map<String, dynamic>> financeOptions({String? group}) async {
+    final response = await _dio.get('/finance/options', queryParameters: {'group': ?group}, options: _authOptions());
+    return _asMap(response.data);
+  }
+
+  Future<Map<String, dynamic>> financeAccounts() async {
+    final response = await _dio.get('/finance/accounts', options: _authOptions());
+    return _asMap(response.data);
+  }
+
+  Future<Map<String, dynamic>> saveFinanceAccount(Map<String, dynamic> data, {int? accountId}) async {
+    final response = accountId == null
+        ? await _dio.post('/finance/accounts', data: data, options: _authOptions())
+        : await _dio.put('/finance/accounts/$accountId', data: data, options: _authOptions());
+    return _asMap(response.data);
+  }
+
+  Future<Map<String, dynamic>> financeAccountMovements(int accountId, {int page = 1}) async {
+    final response = await _dio.get('/finance/accounts/$accountId/movements', queryParameters: {'page': page}, options: _authOptions());
+    return _asMap(response.data);
+  }
+
+  /// Ingreso o egreso manual en una cuenta ([type] income | expense).
+  Future<Map<String, dynamic>> createFinanceMovement({
+    required int accountId,
+    required String type,
+    required double amount,
+    required String concept,
+    required DateTime date,
+    String? reference,
+    required String requestId,
+  }) async {
+    final response = await _dio.post(
+      '/finance/accounts/$accountId/movements',
+      data: {
+        'type': type,
+        'amount': amount,
+        'concept': concept,
+        'occurred_on': _date(date),
+        if (reference != null && reference.isNotEmpty) 'reference': reference,
+        'request_id': requestId,
+      },
+      options: _authOptions(),
+    );
+    return _asMap(response.data);
+  }
+
+  Future<Map<String, dynamic>> transferFinance({
+    required int fromAccountId,
+    required int toAccountId,
+    required double amount,
+    String? concept,
+    required DateTime date,
+    required String requestId,
+  }) async {
+    final response = await _dio.post(
+      '/finance/accounts/$fromAccountId/transfer',
+      data: {
+        'to_account_id': toAccountId,
+        'amount': amount,
+        if (concept != null && concept.isNotEmpty) 'concept': concept,
+        'occurred_on': _date(date),
+        'request_id': requestId,
+      },
+      options: _authOptions(),
+    );
+    return _asMap(response.data);
+  }
+
+  Future<Map<String, dynamic>> cancelFinanceMovement(int movementId) async {
+    final response = await _dio.patch('/finance/movements/$movementId/cancel', options: _authOptions());
+    return _asMap(response.data);
+  }
+
+  /// Gastos del periodo: `data`, `total` (sin anulados), `count` y `meta` (paginación).
+  Future<Map<String, dynamic>> expenses({required DateTime from, required DateTime to, String? group, int page = 1}) async {
+    final response = await _dio.get(
+      '/finance/expenses',
+      queryParameters: {'from': _date(from), 'to': _date(to), 'group': ?group, 'page': page},
+      options: _authOptions(),
+    );
+    return _asMap(response.data);
+  }
+
+  /// Alta de gasto. [data] trae group, expense_type_id?, supplier_id?, personal_id?, amount, spent_on,
+  /// description?, reference?, notes?, source, finance_account_id? o cash_register_session_id?.
+  Future<Map<String, dynamic>> createExpense(Map<String, dynamic> data, {required String requestId}) async {
+    final response = await _dio.post('/finance/expenses', data: {...data, 'request_id': requestId}, options: _authOptions());
+    return _asMap(response.data);
+  }
+
+  Future<Map<String, dynamic>> cancelExpense(int expenseId, String reason) async {
+    final response = await _dio.patch('/finance/expenses/$expenseId/cancel', data: {'cancel_reason': reason}, options: _authOptions());
+    return _asMap(response.data);
+  }
+
+  /// Control del mes de los servicios básicos ([month] = cualquier día del mes).
+  Future<Map<String, dynamic>> basicServices(DateTime month) async {
+    final m = '${month.year}-${month.month.toString().padLeft(2, '0')}';
+    final response = await _dio.get('/finance/basics', queryParameters: {'month': m}, options: _authOptions());
+    return _asMap(response.data);
+  }
+
+  Future<Map<String, dynamic>> expenseCategories() async {
+    final response = await _dio.get('/finance/expense-categories', options: _authOptions());
+    return _asMap(response.data);
+  }
+
+  /// [data]: name, type (general|service|supplier|staff), frequency (monthly|yearly), active.
+  Future<Map<String, dynamic>> saveExpenseCategory(Map<String, dynamic> data, {int? categoryId}) async {
+    final response = categoryId == null
+        ? await _dio.post('/finance/expense-categories', data: data, options: _authOptions())
+        : await _dio.put('/finance/expense-categories/$categoryId', data: data, options: _authOptions());
+    return _asMap(response.data);
+  }
+
+  Future<Map<String, dynamic>> suppliers({String? query}) async {
+    final response = await _dio.get('/finance/suppliers', queryParameters: {if (query != null && query.isNotEmpty) 'q': query}, options: _authOptions());
+    return _asMap(response.data);
+  }
+
+  Future<Map<String, dynamic>> saveSupplier(Map<String, dynamic> data, {int? supplierId}) async {
+    final response = supplierId == null
+        ? await _dio.post('/finance/suppliers', data: data, options: _authOptions())
+        : await _dio.put('/finance/suppliers/$supplierId', data: data, options: _authOptions());
+    return _asMap(response.data);
+  }
+
+  String _date(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   Map<String, dynamic> _asMap(dynamic value) {
     if (value is Map<String, dynamic>) {

@@ -274,6 +274,12 @@ class _CobranzaScreenState extends State<CobranzaScreen> {
                 Text(_money.format(asDouble(item['due_today'])), style: text.titleMedium?.copyWith(color: _color)),
               ]),
             ),
+            if (item['whatsapp_url'] != null)
+              IconButton(
+                tooltip: 'Recordar por WhatsApp',
+                onPressed: () => launchUrl(Uri.parse(item['whatsapp_url'].toString()), mode: LaunchMode.externalApplication),
+                icon: const Icon(Icons.chat_rounded, color: AppPalette.success),
+              ),
             if (phone != null && phone.isNotEmpty)
               IconButton(tooltip: 'Llamar', onPressed: () => _call(phone), icon: const Icon(Icons.phone_rounded)),
             if (client['location_lat'] != null)

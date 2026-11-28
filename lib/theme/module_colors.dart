@@ -14,6 +14,7 @@ class ModuleColors {
   static const Color catalogs = Color(0xFF0D9488);
   static const Color reports = Color(0xFF4F46E5);
   static const Color capital = Color(0xFF059669);
+  static const Color finance = Color(0xFFB45309);
   static const Color admin = Color(0xFF475569);
 
   /// Fondo suave del módulo (10 %), para íconos en cuadrito y chips.

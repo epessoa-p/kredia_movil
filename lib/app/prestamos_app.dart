@@ -44,7 +44,7 @@ class _PrestamosAppState extends State<PrestamosApp> {
       builder: (context, _) {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
-          title: 'SantaAna2',
+          title: 'Kredia',
           theme: AppTheme.light(),
           home: _session.initializing
               ? const _SplashScreen()

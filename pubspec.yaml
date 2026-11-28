@@ -75,7 +75,7 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/images/logo-santaana.png
+    - assets/images/kredia-mark.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:

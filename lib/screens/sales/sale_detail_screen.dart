@@ -9,6 +9,7 @@ import '../../utils/upper_case.dart';
 import '../../utils/api_errors.dart';
 import '../../utils/number_utils.dart';
 import '../../utils/currency.dart';
+import '../widgets/print_document.dart';
 
 /// Detalle de una venta: datos, plan de cuotas (cobrar), liquidación y devolución (como la web).
 class SaleDetailScreen extends StatefulWidget {
@@ -186,7 +187,26 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
           title: Text(_sale['code']?.toString() ?? 'Venta'),
           backgroundColor: ModuleColors.sales,
           foregroundColor: Colors.white,
-          actions: [IconButton(onPressed: _busy ? null : _load, icon: const Icon(Icons.refresh_rounded))],
+          actions: [
+            if (!_loading && _error == null)
+              PopupMenuButton<String>(
+                tooltip: 'Imprimir',
+                icon: const Icon(Icons.print_rounded),
+                onSelected: (path) => printDocument(context, api: widget.api, logger: widget.logger, path: path,
+                    title: path.contains('contract') ? 'Contrato de venta' : 'Recibo de venta', color: ModuleColors.sales,
+                    shareText: 'Venta ${_sale['code'] ?? ''}'),
+                itemBuilder: (_) => [
+                  PopupMenuItem(value: 'receipt/sale/${widget.saleId}', child: const Text('Recibo de venta')),
+                  if (_isCredit) PopupMenuItem(value: 'sales/${widget.saleId}/contract', child: const Text('Contrato de venta a crédito')),
+                  if (_isCredit && ((_sale['installments'] as List?) ?? const []).isNotEmpty &&
+                      ((_sale['installments'] as List?) ?? const []).every((i) => i is Map && i['status'] == 'PAGADA'))
+                    PopupMenuItem(value: 'receipt/sale-liquidation/${widget.saleId}', child: const Text('Recibo de liquidación')),
+                  if (_sale['status'] == 'returned')
+                    PopupMenuItem(value: 'receipt/sale-return/${widget.saleId}', child: const Text('Constancia de devolución')),
+                ],
+              ),
+            IconButton(onPressed: _busy ? null : _load, icon: const Icon(Icons.refresh_rounded)),
+          ],
         ),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
@@ -392,6 +412,14 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
               ],
             ),
           ),
+          if (status == 'PAGADA')
+            IconButton(
+              tooltip: 'Recibo de la cuota',
+              icon: const Icon(Icons.receipt_long_rounded, color: ModuleColors.sales),
+              onPressed: () => printDocument(context, api: widget.api, logger: widget.logger,
+                  path: 'receipt/sale-installment/${inst['id']}', title: 'Recibo de cuota', color: ModuleColors.sales,
+                  shareText: 'Cuota ${inst['installment_no'] ?? ''} · ${_sale['code'] ?? ''}'),
+            ),
           if (unpaid && canPay)
             FilledButton(
               onPressed: _busy ? null : () => _payInstallment(inst),

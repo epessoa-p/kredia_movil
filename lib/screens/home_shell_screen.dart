@@ -13,6 +13,10 @@ import '../services/error_log_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/module_colors.dart';
 import 'cash/cash_session_sheet.dart';
+import 'finance/accounts_screen.dart';
+import 'finance/expense_categories_screen.dart';
+import 'finance/expenses_screen.dart';
+import 'finance/suppliers_screen.dart';
 import 'modules/catalogos_screen.dart';
 import 'modules/compras_screen.dart';
 import 'modules/cobranza_screen.dart';
@@ -191,7 +195,7 @@ class _HomeShellScreenState extends State<HomeShellScreen> with WidgetsBindingOb
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('SantaAna2'),
+        title: const Text('Kredia'),
         backgroundColor: AppPalette.deepBlue,
         foregroundColor: Colors.white,
         elevation: 4,
@@ -353,7 +357,7 @@ class _AppDrawer extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'SantaAna2',
+                      'Kredia',
                       style: TextStyle(fontSize: AppFontSize.lg, fontWeight: FontWeight.w800, color: Colors.white),
                     ),
                   ),
@@ -481,6 +485,59 @@ class _AppDrawer extends StatelessWidget {
                     MaterialPageRoute(
                       builder: (_) => VentasScreen(api: api, logger: logger, session: session),
                     ),
+                  );
+                },
+              ),
+            // ── Finanzas: gastos (caja o cuentas), cuentas, categorías y proveedores ──
+            if (session.permissions.contains('expenses.view'))
+              DrawerItem(
+                icon: Icons.receipt_long_rounded,
+                label: 'Gastos',
+                color: ModuleColors.finance,
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => ExpensesScreen(api: api, logger: logger, session: session)),
+                  );
+                },
+              ),
+            if (session.permissions.contains('accounts.view'))
+              DrawerItem(
+                icon: Icons.account_balance_rounded,
+                label: 'Cuentas',
+                color: ModuleColors.finance,
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => AccountsScreen(api: api, logger: logger, session: session)),
+                  );
+                },
+              ),
+            if (session.permissions.contains('expense-categories.view'))
+              DrawerItem(
+                icon: Icons.sell_outlined,
+                label: 'Categorías de gasto',
+                color: ModuleColors.finance,
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => ExpenseCategoriesScreen(api: api, session: session)),
+                  );
+                },
+              ),
+            if (session.permissions.contains('suppliers.view'))
+              DrawerItem(
+                icon: Icons.local_shipping_rounded,
+                label: 'Proveedores',
+                color: ModuleColors.finance,
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => SuppliersScreen(api: api, session: session)),
                   );
                 },
               ),

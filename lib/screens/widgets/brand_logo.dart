@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-/// Logo de Santa Ana sobre fondo blanco redondeado (login, carga inicial y menú lateral).
+/// Logo de Kredia (moneda de oro + K verde con flecha de crecimiento).
+/// Fuente vectorial: kredia_web/public/brand/kredia-mark.svg
 class BrandLogo extends StatelessWidget {
   const BrandLogo({super.key, this.size = 62});
 
-  static const String asset = 'assets/images/logo-santaana.png';
+  static const String asset = 'assets/images/kredia-mark.png';
 
   final double size;
 
@@ -13,16 +14,12 @@ class BrandLogo extends StatelessWidget {
     return Container(
       width: size,
       height: size,
+      padding: EdgeInsets.all(size * 0.12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFDFDFD),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(size * 0.29),
       ),
-      clipBehavior: Clip.antiAlias,
-      // El PNG tiene mucho margen blanco: se amplía para que el logo llene el recuadro.
-      child: Transform.scale(
-        scale: 1.45,
-        child: Image.asset(asset, fit: BoxFit.contain),
-      ),
+      child: Image.asset(asset, fit: BoxFit.contain),
     );
   }
 }

@@ -88,6 +88,9 @@ class _NewLoanSheetState extends State<NewLoanSheet> {
   int? get _productLayout {
     final id = _selectedCategory;
     if (id == null) return null;
+    // El servidor indica el diseño según el tipo de la categoría ('form'); antes se usaba el id.
+    final form = int.tryParse('${_selectedCategoryMap?['form'] ?? ''}');
+    if (form != null) return form;
     return const {1, 2, 3}.contains(id) ? id : 4;
   }
 
